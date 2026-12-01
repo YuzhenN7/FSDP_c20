@@ -9,7 +9,7 @@ async function getSummary() {
        (SELECT COUNT(*)::int FROM students) AS students,
        (SELECT COUNT(*)::int FROM classes)  AS classes,
        (SELECT COALESCE(SUM(amount), 0)::float FROM fees WHERE status = 'paid')   AS paid_total,
-       (SELECT COALESCE(SUM(amount), 0)::float FROM fees WHERE status = 'unpaid') AS unpaid_total`
+       (SELECT COALESCE(SUM(amount), 0)::float FROM fees WHERE status IN ('unpaid', 'partial')) AS unpaid_total`
   );
   return rows[0];
 }
@@ -24,7 +24,7 @@ async function getPaymentHistory(f) {
   const { rows } = await db.query(
     `SELECT * FROM (
        SELECT p.id, p.paid_at AS at, u.name AS student, fe.description AS fee, p.method,
-              'paid' AS status, p.amount::float AS amount, s.centre_id
+              CASE WHEN p.status = 'void' THEN 'void' ELSE 'paid' END AS status, p.amount::float AS amount, s.centre_id
        FROM payments p
        JOIN fees fe ON fe.id = p.fee_id
        JOIN students s ON s.id = fe.student_id
@@ -75,7 +75,8 @@ async function getRevenueByMonth(f) {
      FROM payments p
      JOIN fees fe ON fe.id = p.fee_id
      JOIN students s ON s.id = fe.student_id
-     WHERE ($1::date IS NULL OR p.paid_at >= $1::date)
+     WHERE p.status = 'valid'
+       AND ($1::date IS NULL OR p.paid_at >= $1::date)
        AND ($2::date IS NULL OR p.paid_at < $2::date + 1)
        AND ($3::int  IS NULL OR s.centre_id = $3::int)
      GROUP BY 1
@@ -90,11 +91,12 @@ async function getOutstanding(f) {
   const { rows } = await db.query(
     `SELECT fe.id, u.name AS student, fe.description AS fee, fe.amount::float AS amount,
             fe.due_date,
-            GREATEST(CURRENT_DATE - fe.due_date, 0)::int AS days_overdue
-     FROM fees fe
+            GREATEST(CURRENT_DATE - fe.due_date, 0)::int AS days_overdue,
+            COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.fee_id = fe.id AND p.status = 'valid'), 0)::float AS paid
+            FROM fees fe
      JOIN students s ON s.id = fe.student_id
      JOIN users u ON u.id = s.user_id
-     WHERE fe.status = 'unpaid'
+     WHERE fe.status IN ('unpaid', 'partial')
        AND ($1::int IS NULL OR s.centre_id = $1::int)
      ORDER BY fe.due_date ASC NULLS LAST, fe.id`,
     [f.centre_id || null]

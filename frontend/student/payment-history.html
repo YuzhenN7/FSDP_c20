@@ -37,15 +37,16 @@
 
         // outstanding balance = every fee still unpaid (including GST)
         const due = fees
-          .filter((f) => f.status === 'unpaid')
-          .reduce((sum, f) => sum + Number(f.total ?? f.amount), 0);
+          .filter((f) => f.status === 'unpaid' || f.status === 'partial')
+          .reduce((sum, f) => sum + Number(f.balance ?? f.total ?? f.amount), 0);
         document.getElementById('outstanding').textContent = formatMoney(due);
 
         renderTable('#list', [
           { label: 'Date', render: (p) => esc(formatDate(p.paid_at)) },
           { label: 'Fee', key: 'fee' },
-          { label: 'Method', key: 'method' },
-          { label: 'Status', render: (p) => statusBadge(p.status) },
+          { label: 'Method', render: (p) => esc(String(p.method).replace('_', ' ')) },
+          { label: 'Status', render: (p) => statusBadge(p.status) + 
+          (p.status === 'void' ? '<div class="muted" style="font-size:12px">Voided by admin</div>' : '') },
           { label: 'Amount', render: (p) =>
             `<span style="${p.status === 'failed' ? 'color:#4A5568' : ''}">${esc(formatMoney(p.amount))}</span>` },
           //{ label: 'Reference', key: 'reference' },

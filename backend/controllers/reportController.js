@@ -8,6 +8,7 @@ async function getSummary(req, res) {
 
 // only accept dates like 2026-11-13 (anything else is ignored instead of crashing the query)
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+const r2 = (n) => Math.round(n * 100) / 100;
 
 // everything the Reports page shows, in one answer
 async function overview(req, res) {
@@ -23,7 +24,10 @@ async function overview(req, res) {
     reportModel.getOutstanding(f),
   ]);
   // what the student really has to pay (fee + GST), same as the student's My fees page
-  const outstanding = owed.map((r) => ({ ...r, total: priceBreakdown(r.amount, 0).final }));
+  const outstanding = owed.map((r) => ({
+     ...r, 
+     total: Math.max(r2(priceBreakdown(r.amount, 0).final - (r.paid || 0)), 0), 
+    }));
   const summary = {
     collected: revenue.reduce((s, r) => s + r.collected, 0),
     outstanding_total: outstanding.reduce((s, r) => s + r.total, 0),

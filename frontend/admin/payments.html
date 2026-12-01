@@ -5,41 +5,181 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Payments · Aikido Shinjukai</title>
   <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    .pm-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+    .pm-filters { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin:16px 0; }
+    .pm-filters label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
+    .pm-tabs { display:flex; gap:6px; flex-wrap:wrap; background:var(--pill); padding:5px; border-radius:12px; width:fit-content; margin-bottom:14px; }
+    .pm-tabs button { border:0; background:transparent; padding:9px 18px; border-radius:8px; font-size:14px; cursor:pointer; color:var(--text); }
+    .pm-tabs button.on { background:var(--navy); color:#fff; }
+    .pm-summary { display:flex; gap:28px; flex-wrap:wrap; margin:0 0 12px; font-size:13px; color:var(--muted); }
+    .pm-summary b { display:block; font-size:22px; color:var(--text); }
+    .pm-flash { background:#e6f4ea; color:#1d6b3a; border-radius:8px; padding:10px 14px; margin-bottom:12px; font-size:14px; }
+    .pm-flash[hidden] { display:none; }
+    .pm-actions { display:flex; gap:6px; flex-wrap:nowrap; }
+    tr.pm-total td { border-top:2px solid var(--text); background:var(--pill); }
+    .badge.partial { background:#fff4d6; color:#7a5b00; }
+    .pm-tag { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:11px; background:var(--pill); color:var(--muted); }
+    .pm-note { font-size:13px; color:var(--muted); margin-top:10px; }
+
+    dialog { border:0; border-radius:14px; padding:22px; width:calc(100% - 32px); max-width:480px; color:var(--text); background:var(--card, #fff); box-shadow:0 12px 40px rgba(0,0,0,.25); }
+    dialog::backdrop { background:rgba(0,0,0,.4); }
+    dialog h2 { margin:0 0 4px; font-size:20px; }
+    dialog label { display:block; font-size:13px; color:var(--muted); margin:12px 0 4px; }
+    dialog input, dialog select { width:100%; box-sizing:border-box; }
+    dialog .hint { font-size:13px; color:var(--muted); margin:6px 0 0; }
+    dialog .dlg-error { color:#b3261e; font-size:14px; margin:12px 0 0; }
+    dialog .dlg-error[hidden] { display:none; }
+    .dlg-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+    .dlg-row { display:flex; gap:8px; align-items:end; }
+    .dlg-row > :first-child { flex:1; }
+    .detail-grid { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin:12px 0; font-size:14px; }
+    .detail-grid dt { color:var(--muted); }
+    .detail-grid dd { margin:0; word-break:break-word; }
+    .proof-img { max-width:100%; max-height:320px; border:1px solid #ddd; border-radius:8px; display:block; }
+    .history { list-style:none; margin:8px 0 0; padding:0; font-size:13px; }
+    .history li { padding:8px 0; border-top:1px solid #e5e5e5; }
+    .history .who { color:var(--muted); }
+    @media (max-width:700px) { .pm-actions { flex-wrap:wrap; } }
+  </style>
 </head>
 <body data-role="admin" data-page="payments">
   <main class="container">
-    <div class="page-head">
-      <h1>Payments</h1>
-      <p class="muted">Every payment received, newest first.</p>
+    <div class="page-head pm-head">
+      <div>
+        <h1>Payments</h1>
+        <p class="muted">Who still owes money, and every payment received.</p>
+      </div>
+      <button class="btn" id="open-record" type="button">Record manual payment</button>
     </div>
 
-    <section class="card" id="list">Loading...</section>
-
-    <div class="todo">
-      <strong>To build here:</strong> payment tracking: filter by centre, student or date, and see who still owes.
-      API: <code>paymentRoutes.js</code>, <code>paymentController.js</code> and <code>paymentModel.js</code> in <code>backend/</code>.
+    <div class="pm-filters">
+      <div><label for="centre">Branch</label>
+        <select id="centre"><option value="">All branches</option></select></div>
+      <div><label for="month" id="month-label">Month</label><input id="month" type="month"></div>
+      <div><label for="from" id="from-label">From</label><input id="from" type="date"></div>
+      <div><label for="to" id="to-label">To</label><input id="to" type="date"></div>
+      <div><label for="status">Status</label><select id="status"></select></div>
+      <div><label for="search">Search</label><input id="search" type="search" placeholder="Student or reference"></div>
+      <button class="btn" id="apply" type="button">Apply</button>
+      <button class="btn outline" id="clear" type="button">Clear</button>
     </div>
+
+    <div class="pm-tabs" id="tabs">
+      <button type="button" data-tab="outstanding" class="on">Outstanding</button>
+      <button type="button" data-tab="transactions">All transactions</button>
+    </div>
+
+    <div class="pm-flash" id="flash" hidden></div>
+    <div class="pm-summary" id="summary"></div>
+
+    <section class="card">
+      <div id="table">Loading...</div>
+      <p class="pm-note" id="note"></p>
+    </section>
   </main>
+
+  <!-- Record a manual payment (SCRUM-26) -->
+  <dialog id="dlg-record">
+    <form id="f-record" novalidate>
+      <h2>Record manual payment</h2>
+      <p class="muted">For money received outside the system: WhatsApp, email, cash, bank transfer or PayNow.</p>
+
+      <label for="r-fee">Fee</label>
+      <select id="r-fee" required></select>
+      <p class="hint" id="r-balance"></p>
+
+      <label for="r-amount">Amount received ($)</label>
+      <div class="dlg-row">
+        <input id="r-amount" type="number" step="0.01" min="0.01" required>
+        <button class="btn small outline" id="r-full" type="button">Pay in full</button>
+      </div>
+
+      <label for="r-method">Channel</label>
+      <select id="r-method"></select>
+
+      <label for="r-date">Date received</label>
+      <input id="r-date" type="date" required>
+
+      <label for="r-ref">Reference number</label>
+      <input id="r-ref" maxlength="60" placeholder="e.g. bank transfer reference">
+
+      <label for="r-note">Note (optional)</label>
+      <input id="r-note" maxlength="200">
+
+      <label for="r-proof">Proof: screenshot or receipt (PNG, JPG or WebP, max 2 MB)</label>
+      <input id="r-proof" type="file" accept="image/png,image/jpeg,image/webp">
+      <p class="hint">A reference number or a proof image is needed.</p>
+
+      <p class="dlg-error" id="r-error" hidden></p>
+      <div class="dlg-actions">
+        <button class="btn outline" type="button" data-close>Cancel</button>
+        <button class="btn" id="r-save" type="submit">Save payment</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Edit a payment (SCRUM-27) -->
+  <dialog id="dlg-edit">
+    <form id="f-edit" novalidate>
+      <h2>Edit payment</h2>
+      <p class="muted" id="e-who"></p>
+
+      <label for="e-amount">Amount ($)</label>
+      <input id="e-amount" type="number" step="0.01" min="0.01" required>
+
+      <label for="e-method">Channel</label>
+      <select id="e-method"></select>
+
+      <label for="e-date">Date received</label>
+      <input id="e-date" type="date" required>
+
+      <label for="e-ref">Reference number</label>
+      <input id="e-ref" maxlength="60">
+
+      <label for="e-reason">Reason for the change (optional)</label>
+      <input id="e-reason" maxlength="200">
+      <p class="hint">Every edit is logged with your name, the time and the old and new values.</p>
+
+      <p class="dlg-error" id="e-error" hidden></p>
+      <div class="dlg-actions">
+        <button class="btn outline" type="button" data-close>Cancel</button>
+        <button class="btn" id="e-save" type="submit">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Void a payment (SCRUM-27) -->
+  <dialog id="dlg-void">
+    <form id="f-void" novalidate>
+      <h2>Void payment</h2>
+      <p class="muted" id="v-who"></p>
+      <p class="hint">The payment stays on record marked void, and the fee goes back to unpaid (or partially paid). Nothing is deleted.</p>
+
+      <label for="v-reason">Reason</label>
+      <input id="v-reason" maxlength="200" required>
+
+      <label for="v-password">Your password (to sign)</label>
+      <input id="v-password" type="password" autocomplete="current-password" required>
+
+      <p class="dlg-error" id="v-error" hidden></p>
+      <div class="dlg-actions">
+        <button class="btn outline" type="button" data-close>Cancel</button>
+        <button class="btn" id="v-save" type="submit">Void payment</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Payment details: proof and edit history -->
+  <dialog id="dlg-view">
+    <h2>Payment details</h2>
+    <div id="view-body">Loading...</div>
+    <div class="dlg-actions"><button class="btn outline" type="button" data-close>Close</button></div>
+  </dialog>
 
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/layout.js"></script>
-  <script>
-    (async () => {
-      try {
-        const payments = await api.get('/payments');
-        renderTable('#list', [
-          { label: 'Date', render: (p) => esc(formatDate(p.paid_at)) },
-          { label: 'Student', key: 'student' },
-          { label: 'Fee', key: 'fee' },
-          { label: 'Amount', render: (p) => esc(formatMoney(p.amount)) },
-          { label: 'Method', key: 'method' },
-          { label: 'Reference', key: 'reference' },
-        ], payments);
-      } catch (err) {
-        showError('#list', err);
-      }
-    })();
-  </script>
+  <script src="/js/payments.js"></script>
 </body>
 </html>
