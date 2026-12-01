@@ -6,7 +6,8 @@ const path = require('path');
 const express = require('express');
 
 const app = express();
-app.use(express.json());
+// app.use(express.json());
+app.use(express.json({ limit: '3mb' })); // need to use when recording manual payment
 const cors = require('cors');
 app.use(cors());
 
