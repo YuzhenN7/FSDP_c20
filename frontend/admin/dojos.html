@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dojos &amp; Venues · Aikido Shinjukai</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/dojos.css">
+</head>
+<body data-role="admin" data-page="dojos">
+  <main class="container s2-wrap">
+    <p class="s2-crumb">Administration / Dojos &amp; Classes</p>
+    <header class="s2-heading">
+      <div><h1>Dojos &amp; Venues</h1><p class="muted">Manage dojos, their venues, instructors and weekly class timings.</p></div>
+      <button class="btn" type="button" id="add-dojo">+ Add dojo</button>
+    </header>
+    <p id="s2-message" class="s2-alert" role="status" hidden></p>
+    <section class="s2-section" aria-label="Dojo directory">
+      <h2>All dojos</h2>
+      <div class="s2-filters">
+        <label>Search<input id="dojo-search" placeholder="Dojo name or address" autocomplete="off"></label>
+        <label>Region<select id="dojo-region"><option value="">All regions</option><option>Central</option><option>North</option><option>South</option><option>East</option><option>West</option></select></label>
+        <label>Status<select id="dojo-status"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+      </div>
+      <div id="dojo-list" aria-live="polite"><p class="muted">Loading dojos...</p></div>
+    </section>
+    <section id="dojo-detail" class="s2-section" aria-label="Selected dojo" hidden></section>
+    <p class="s2-note">Deactivation preserves linked students, classes and their history. This page does not permanently delete dojo or venue records.</p>
+  </main>
+  <dialog id="dojo-dialog" class="s2-dialog" aria-labelledby="dojo-dialog-title">
+    <form id="dojo-form">
+      <div class="s2-dialog-heading"><h2 id="dojo-dialog-title">Add dojo</h2><button type="button" class="s2-close" data-close="dojo">×</button></div>
+      <label>Dojo name <input name="name" maxlength="120" required></label>
+      <label>Address <textarea name="address" maxlength="300" rows="2"></textarea></label>
+      <div class="s2-formgrid">
+        <label>Region <select name="region"><option value="">Not set</option><option>Central</option><option>North</option><option>South</option><option>East</option><option>West</option></select></label>
+        <label>Condition <select name="condition"><option>Open</option><option>Under renovation</option><option>Temporarily closed</option></select></label>
+      </div>
+      <p id="dojo-form-error" class="s2-error" role="alert" hidden></p>
+      <div class="s2-actions"><button class="btn" id="dojo-save" type="submit">Save dojo</button><button type="button" class="btn outline" data-close="dojo">Cancel</button></div>
+    </form>
+  </dialog>
+  <dialog id="venue-dialog" class="s2-dialog" aria-labelledby="venue-dialog-title">
+    <form id="venue-form">
+      <div class="s2-dialog-heading"><h2 id="venue-dialog-title">Add venue</h2><button type="button" class="s2-close" data-close="venue">×</button></div>
+      <p class="muted" id="venue-for-dojo"></p>
+      <label>Venue name <input name="name" maxlength="120" required placeholder="e.g. Main Hall"></label>
+      <p id="venue-form-error" class="s2-error" role="alert" hidden></p>
+      <div class="s2-actions"><button class="btn" id="venue-save" type="submit">Save venue</button><button type="button" class="btn outline" data-close="venue">Cancel</button></div>
+    </form>
+  </dialog>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/dojos.js"></script>
+</body>
+</html>

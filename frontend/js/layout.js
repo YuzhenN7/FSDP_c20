@@ -9,6 +9,7 @@
 const ADMIN_NAV = [
   { page: 'dashboard', label: 'Dashboard', href: '/admin/dashboard.html' },
   { page: 'centres', label: 'Centres', href: '/admin/centres.html' },
+  { page: 'dojos', label: 'Manage Dojos & Venues', href: '/admin/dojos.html' },
   { page: 'classes', label: 'Classes', href: '/admin/classes.html' },
   { page: 'terms', label: 'Term Schedules', href: '/admin/terms.html' },
   { page: 'members', label: 'Members', href: '/admin/members.html' },
