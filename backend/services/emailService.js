@@ -205,6 +205,51 @@ async function sendPromotionEmail(p) {
   });
 }
 
+// Payment reminder (SCRUM-31).
+// r = { stage, student, email, student_id, fee_id, fee, due_date, total_due, paid, balance, days_overdue }
+//   stage: 'due_soon' | 'overdue' | 'still_overdue'
+function renderFeeReminderHtml(r) {
+  const due = new Date(r.due_date + 'T00:00:00').toLocaleDateString('en-SG', {
+    day: 'numeric', month: 'long', year: 'numeric',
+  });
+  const days = Number(r.days_overdue);
+  const intro = {
+    due_soon: `This is a friendly reminder that your fee is due on <b>${escapeHtml(due)}</b>.`,
+    overdue: `Your fee was due on <b>${escapeHtml(due)}</b> and has not been paid yet.`,
+    still_overdue: `Your fee is still unpaid. It was due on <b>${escapeHtml(due)}</b>, ${days} day${days === 1 ? '' : 's'} ago.`,
+  }[r.stage];
+  const colour = r.stage === 'due_soon' ? '#1f3a5f' : '#b42318';
+  const portal = (process.env.APP_URL || '').replace(/\/$/, '');
+  return layout(`
+    <h2 style="margin:0 0 8px;color:${colour}">${r.stage === 'due_soon' ? 'Payment reminder' : 'Payment overdue'}</h2>
+    <p>Hi ${escapeHtml(r.student)},</p>
+    <p>${intro}</p>
+    <table style="width:100%;font-size:14px">
+      <tr><td>Fee</td><td align="right"><b>${escapeHtml(r.fee)}</b></td></tr>
+      <tr><td>Due date</td><td align="right"><b>${escapeHtml(due)}</b></td></tr>
+      <tr><td>Total (incl. GST)</td><td align="right"><b>${money(r.total_due)}</b></td></tr>
+      ${Number(r.paid) > 0 ? `<tr><td>Paid so far</td><td align="right"><b>${money(r.paid)}</b></td></tr>` : ''}
+      <tr><td><b>Amount still owed</b></td><td align="right"><b style="color:${colour}">${money(r.balance)}</b></td></tr>
+    </table>
+    <p>You can pay online on the <b>Fees</b> page of the student portal${portal ? `: <a href="${escapeHtml(portal)}/student/fees.html">${escapeHtml(portal)}/student/fees.html</a>` : ''}, or at the counter of your dojo.</p>
+    <p style="font-size:12px;color:#666">Already paid? Please ignore this email; it can take a moment for payments to show. Questions? Contact your dojo admin.</p>`);
+}
+
+async function sendFeeReminderEmail(r) {
+  const subject = {
+    due_soon: `Reminder: ${r.fee} is due on ${r.due_date}`,
+    overdue: `Overdue: ${r.fee} was due on ${r.due_date}`,
+    still_overdue: `Still unpaid: ${r.fee} (${r.days_overdue} days overdue)`,
+  }[r.stage];
+  return sendEmail({
+    kind: 'fee_reminder',
+    to: r.email,
+    subject,
+    html: renderFeeReminderHtml(r),
+    studentId: r.student_id, refType: 'fee', refId: r.fee_id,
+  });
+}
+
 // A simple email to check the settings work (Send test email button on the Email log page)
 async function sendTestEmail(toEmail) {
   const s = settings();
@@ -223,4 +268,5 @@ module.exports = {
   settings, layout, escapeHtml, money,
   sendEmail, sendReceiptEmail, renderReceiptHtml, sendGradingApplicationEmail, sendTestEmail,
   sendPromotionEmail, renderPromotionHtml,
+  sendFeeReminderEmail, renderFeeReminderHtml,
 };

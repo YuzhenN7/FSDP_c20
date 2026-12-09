@@ -19,6 +19,7 @@ const ADMIN_NAV = [
     { page: 'fees', label: 'Fees', href: '/admin/fees.html' },
     { page: 'fee-setup', label: 'Fee setup', href: '/admin/fee-setup.html' },  // added by Yu Wen
     { page: 'payments', label: 'Payments', href: '/admin/payments.html' },
+    { page: 'reminders', label: 'Payment reminders', href: '/admin/reminders.html' },
   ] },
   { label: 'Reports', children: [
     { page: 'reports', label: 'Reports', href: '/admin/reports.html' },
