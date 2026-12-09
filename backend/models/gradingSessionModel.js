@@ -96,9 +96,9 @@ async function listApplications(status) {
 async function reviewApplication(id, action, remark) {
   return db.transaction(async (q) => {
     const found = await q(
-      'SELECT a.id, a.status, a.session_id, u.name, u.email ' +
+      'SELECT a.id, a.status, a.session_id, a.student_id, u.name, u.email ' +
       'FROM grading_applications a JOIN students st ON st.id = a.student_id JOIN users u ON u.id = st.user_id ' +
-      'WHERE a.id = $1 FOR UPDATE OF a' [id]
+      'WHERE a.id = $1 FOR UPDATE OF a', [id]
     );
     const app = found.rows[0];
     if (!app) return { error: 'Application not found.', status: 404 };
@@ -115,11 +115,11 @@ async function reviewApplication(id, action, remark) {
       'UPDATE grading_applications SET status = $1, remark = $2, reviewed_at = now() WHERE id = $3 RETURNING *',
       [action, remark || null, id]
     );
-    return { application: upd.rows[0], email: { to: app.email, name: app.name } };
+    return { application: upd.rows[0], email: { to: app.email, name: app.name, studentId: app.student_id } };
   });
 }
 
 module.exports = {
   createSession, listSessions, getSession, getEligibilityData,
   createApplication, listByStudent, listApplications, reviewApplication,
-};
+}

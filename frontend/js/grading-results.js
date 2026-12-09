@@ -320,6 +320,7 @@
       });
       const parts = [`Saved ${saved.passed.length + saved.failed.length} result(s).`];
       if (saved.passed.length) parts.push(`Moved up a belt: ${saved.passed.join(', ')}.`);
+      if (saved.emails_sending) parts.push(`Congratulation email${saved.emails_sending === 1 ? '' : 's'} sent to ${saved.emails_sending} student${saved.emails_sending === 1 ? '' : 's'} (see Reports > Email log).`);
       if (saved.failed.length) parts.push(`Failed: ${saved.failed.join(', ')}.`);
       if (saved.skipped.length) parts.push(`Not saved: ${saved.skipped.map((s) => `${s.student} - ${s.reason}`).join('; ')}.`);
       const sessionId = state.session.id;
@@ -471,7 +472,8 @@
       loaded.promotions = false;
       await loadHistory();
       loadSessions(state.session && state.session.id);
-      message(`Result for ${g.student} updated.` + (saved.belt_note ? ' ' + saved.belt_note : ''));
+      message(`Result for ${g.student} updated.` + (saved.belt_note ? ' ' + saved.belt_note : '') +
+        (saved.email_sending ? ' A congratulation email was sent to the student.' : ''));
     } catch (ex) {
       err.textContent = ex.message;
       err.hidden = false;
