@@ -94,13 +94,15 @@ async function listExaminers() {
 // Save results for one session in one go (all or nothing).
 //   panel:   { chief: instructorId, assistants: [instructorId, ...] }  - replaces the session's saved panel
 //   results: [{ application_id, result: 'pass'|'fail', notes, certificate_no }]
-// Returns { passed: [names], failed: [names], skipped: [{ student, reason }] }
+// Returns { passed: [names], failed: [names], skipped: [{ student, reason }], promotionIds: [promotion_log ids] }
+// (promotionIds are used after saving to send the congratulation emails, SCRUM-23)
 async function recordResults(sessionId, panel, resultDate, results, adminId) {
   return db.transaction(async (q) => {
     // 1. each candidate
     const passed = [];
     const failed = [];
     const skipped = [];
+    const promotionIds = [];
     for (const r of results) {
       const { rows } = await q(
         `SELECT a.id, s.id AS student_id, u.name AS student, s.belt_id AS current_belt_id,
@@ -128,11 +130,12 @@ async function recordResults(sessionId, panel, resultDate, results, adminId) {
       );
       if (r.result === 'pass') {
         await q('UPDATE students SET belt_id = $2 WHERE id = $1', [c.student_id, c.target_belt_id]);
-        await q(
+        const promo = await q(
           `INSERT INTO promotion_log (student_id, from_belt_id, to_belt_id, grading_id, session_id, reason, changed_by)
-           VALUES ($1, $2, $3, $4, $5, 'Passed grading', $6)`,
+           VALUES ($1, $2, $3, $4, $5, 'Passed grading', $6) RETURNING id`,
           [c.student_id, c.current_belt_id, c.target_belt_id, grading.rows[0].id, sessionId, adminId]
         );
+        promotionIds.push(promo.rows[0].id);
         passed.push(c.student);
       } else {
         failed.push(c.student);
@@ -149,7 +152,7 @@ async function recordResults(sessionId, panel, resultDate, results, adminId) {
         await q(`INSERT INTO grading_examiners (session_id, instructor_id, role) VALUES ($1, $2, 'assistant')`, [sessionId, id]);
       }
     }
-    return { passed, failed, skipped };
+    return { passed, failed, skipped, promotionIds };
   });
 }
 
@@ -209,12 +212,15 @@ async function getBeltContext(id, q = db.query.bind(db)) {
 
 // Change a saved result. Moves the belt when the result flips, but only if the student is still on the
 // belt that result left them on (otherwise the belt is left alone and `beltNote` says why).
-// Returns { beltNote } or null if the result does not exist.
+// Returns { beltNote, promotionId } or null if the result does not exist.
+// promotionId is set only when a fail is corrected to a pass and the belt moves up (that student gets the
+// congratulation email, SCRUM-23).
 async function editGrading(id, { result, notes, certificateNo, reason }, adminId) {
   return db.transaction(async (q) => {
     const g = await getBeltContext(id, q);
     if (!g) return null;
     let beltNote = '';
+    let promotionId = null;
 
     if (g.result !== result) {
       // pass -> fail: back to the belt before the graded one.  fail -> pass: up to the graded belt.
@@ -224,12 +230,13 @@ async function editGrading(id, { result, notes, certificateNo, reason }, adminId
       const toName = result === 'fail' ? g.previous_belt : g.graded_belt;
       if (from && to && g.current_belt_id === from) {
         await q('UPDATE students SET belt_id = $2 WHERE id = $1', [g.student_id, to]);
-        await q(
+        const promo = await q(
           `INSERT INTO promotion_log (student_id, from_belt_id, to_belt_id, grading_id, session_id, reason, changed_by)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
           [g.student_id, from, to, id, g.session_id,
             `Result corrected: ${g.result} to ${result}. ${reason}`.slice(0, 250), adminId]
         );
+        if (result === 'pass') promotionId = promo.rows[0].id;
         beltNote = `Belt changed from ${fromName} to ${toName}.`;
       } else {
         beltNote = `Belt not changed: the student is now on ${g.current_belt || 'no belt'}, not ${fromName || 'the expected belt'}.`;
@@ -248,7 +255,7 @@ async function editGrading(id, { result, notes, certificateNo, reason }, adminId
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
       [id, adminId, g.result, result, g.notes, notes, g.certificate_no, cert, reason]
     );
-    return { beltNote };
+    return { beltNote, promotionId };
   });
 }
 

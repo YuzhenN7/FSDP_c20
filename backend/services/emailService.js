@@ -173,6 +173,38 @@ async function sendGradingApplicationEmail(toEmail, studentName, action, remark,
   });
 }
 
+// Congratulation email after a promotion (SCRUM-23).
+// p = { promotion_id, student_id, student, email, from_belt, to_belt, promoted_on, certificate_no, centre }
+function renderPromotionHtml(p) {
+  const date = new Date(p.promoted_on + 'T00:00:00').toLocaleDateString('en-SG', {
+    day: 'numeric', month: 'long', year: 'numeric',
+  });
+  return layout(`
+    <h2 style="margin:0 0 8px">Congratulations, ${escapeHtml(p.student)}!</h2>
+    <p>You passed your grading and have been promoted.</p>
+    <div style="background:#f4f1e8;border-radius:8px;padding:16px;text-align:center;margin:16px 0">
+      <div style="font-size:13px;color:#666">Your new belt</div>
+      <div style="font-size:24px;font-weight:bold;color:#1f3a5f;margin-top:4px">${escapeHtml(p.to_belt)}</div>
+    </div>
+    <table style="width:100%;font-size:14px">
+      <tr><td>Promoted on</td><td align="right"><b>${escapeHtml(date)}</b></td></tr>
+      ${p.from_belt ? `<tr><td>Previous belt</td><td align="right"><b>${escapeHtml(p.from_belt)}</b></td></tr>` : ''}
+      ${p.centre ? `<tr><td>Dojo</td><td align="right"><b>${escapeHtml(p.centre)}</b></td></tr>` : ''}
+      ${p.certificate_no ? `<tr><td>Certificate no.</td><td align="right"><b>${escapeHtml(p.certificate_no)}</b></td></tr>` : ''}
+    </table>
+    <p>Keep up the great training. You can see your belt and grading history on the My belt page of the student portal.</p>`);
+}
+
+async function sendPromotionEmail(p) {
+  return sendEmail({
+    kind: 'promotion',
+    to: p.email,
+    subject: `Congratulations! You have been promoted to ${p.to_belt}`,
+    html: renderPromotionHtml(p),
+    studentId: p.student_id, refType: 'promotion', refId: p.promotion_id,
+  });
+}
+
 // A simple email to check the settings work (Send test email button on the Email log page)
 async function sendTestEmail(toEmail) {
   const s = settings();
@@ -190,4 +222,5 @@ async function sendTestEmail(toEmail) {
 module.exports = {
   settings, layout, escapeHtml, money,
   sendEmail, sendReceiptEmail, renderReceiptHtml, sendGradingApplicationEmail, sendTestEmail,
+  sendPromotionEmail, renderPromotionHtml,
 };

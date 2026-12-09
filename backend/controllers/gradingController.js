@@ -1,5 +1,6 @@
 // GRADING RESULTS - CONTROLLER: reads the request, calls the model, sends the answer.
 const gradingModel = require('../models/gradingModel');
+const { sendPromotionEmails } = require('../services/promotionEmails');   // SCRUM-23
 
 const RESULTS = ['pass', 'fail'];
 const text = (value, max = 300) => String(value == null ? '' : value).trim().slice(0, max);
@@ -85,7 +86,13 @@ async function recordResults(req, res) {
     if (saved.passed.length + saved.failed.length === 0) {
       return res.status(409).json({ error: 'Nothing was saved. ' + saved.skipped.map((s) => `${s.student}: ${s.reason}`).join(' ') });
     }
-    res.status(201).json(saved);
+    // SCRUM-23: congratulation emails go out in the background AFTER the results are saved,
+    // so a failed email never undoes a promotion (failures show on the Email log page)
+    sendPromotionEmails(saved.promotionIds);
+    res.status(201).json({
+      passed: saved.passed, failed: saved.failed, skipped: saved.skipped,
+      emails_sending: saved.promotionIds.length,
+    });
   } catch (err) {
     if (err.code === '23503') return res.status(400).json({ error: 'One of the examiners does not exist.' });
     if (err.code === '23505') return res.status(409).json({ error: 'A result for one of these candidates was just saved by someone else. Reload and try again.' });
@@ -109,7 +116,8 @@ async function editGrading(req, res) {
     reason,
   }, req.user.id);
   if (!changed) return res.status(404).json({ error: 'Result not found.' });
-  res.json({ ...(await gradingModel.getGrading(id)), belt_note: changed.beltNote });
+  if (changed.promotionId) sendPromotionEmails([changed.promotionId]);   // fail corrected to pass: congratulate
+  res.json({ ...(await gradingModel.getGrading(id)), belt_note: changed.beltNote, email_sending: !!changed.promotionId });
 }
 
 // ---------- GET /api/gradings/:id/belt-check ----------  what editing this result would do to the belt
