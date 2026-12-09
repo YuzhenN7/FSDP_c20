@@ -7,7 +7,8 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "db:setup": "node scripts/setup-db.js",
-    "db:reload": "node scripts/reload-data.js"
+    "db:reload": "node scripts/reload-data.js",
+    "test:portal": "node scripts/test-student-portal.js"
   },
   "engines": {
     "node": ">=20"

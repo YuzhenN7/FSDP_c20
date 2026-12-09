@@ -8,20 +8,58 @@ async function findStudentByUserId(userId) {
   return rows[0];
 }
 
+// MY BELT (SCRUM-22) ---------------------------------------------------------
+// The student's current belt, the date they got it, and the next belt on their ladder.
+// belt is null for a student with no belt at all (shown as "No belt yet").
 async function getCurrentBelt(studentId) {
   const { rows } = await db.query(
-    `SELECT b.id, b.name FROM students s
-     LEFT JOIN belt_levels b ON b.id = s.belt_id
+    `SELECT b.id, b.name, b.track, b.sort_order,
+            nb.name AS next_belt, nb.grading_fee AS next_grading_fee,
+            COALESCE(
+              (SELECT p.changed_at::date FROM promotion_log p
+                WHERE p.student_id = s.id AND p.to_belt_id = s.belt_id
+                ORDER BY p.changed_at DESC LIMIT 1),
+              (SELECT g.graded_on FROM gradings g
+                WHERE g.student_id = s.id AND g.belt_id = s.belt_id AND g.result = 'pass'
+                ORDER BY g.graded_on DESC LIMIT 1),
+              s.joined_on
+            )::text AS since
+     FROM students s
+     LEFT JOIN belt_levels b  ON b.id = s.belt_id
+     LEFT JOIN belt_levels nb ON nb.track = b.track AND nb.sort_order = b.sort_order + 1
      WHERE s.id = $1`,
     [studentId]
   );
   return rows[0];
 }
 
+// Every grading this student took, newest first.
+//   belt         = the belt they graded FOR
+//   from_belt / to_belt = the promotion it gave (only for a pass); null for a fail
+//   corrected    = the admin changed this result after it was first saved
 async function getGradingHistory(studentId) {
   const { rows } = await db.query(
-    `SELECT g.id, b.name AS belt, g.result, g.graded_on, g.notes
-     FROM gradings g JOIN belt_levels b ON b.id = g.belt_id
+    `SELECT g.id, b.name AS belt, g.result, g.graded_on, g.notes, g.certificate_no,
+            CASE gs.type WHEN 'mass_adult' THEN 'Mass grading (adults)'
+                         WHEN 'mass_children' THEN 'Mass grading (children)'
+                         WHEN 'private' THEN 'Private grading' END AS session_name,
+            c.name AS dojo,
+            CASE WHEN g.result = 'pass' THEN pl.from_belt END AS from_belt,
+            CASE WHEN g.result = 'pass' THEN COALESCE(pl.to_belt, b.name) END AS to_belt,
+            EXISTS (SELECT 1 FROM grading_edits ge WHERE ge.grading_id = g.id) AS corrected
+     FROM gradings g
+     JOIN belt_levels b ON b.id = g.belt_id
+     LEFT JOIN grading_sessions gs ON gs.id = g.session_id
+     LEFT JOIN centres c ON c.id = gs.centre_id
+     LEFT JOIN LATERAL (
+       SELECT fb.name AS from_belt, tb.name AS to_belt
+       FROM promotion_log p
+       LEFT JOIN belt_levels fb ON fb.id = p.from_belt_id
+       JOIN belt_levels tb ON tb.id = p.to_belt_id
+       WHERE p.grading_id = g.id AND p.to_belt_id = g.belt_id
+       ORDER BY p.changed_at DESC, p.id DESC
+       LIMIT 1
+     ) pl ON TRUE
      WHERE g.student_id = $1
      ORDER BY g.graded_on DESC, g.id DESC`,
     [studentId]
