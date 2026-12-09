@@ -286,4 +286,5 @@ module.exports =
   getProof,
   getHistory, 
   listPayments,
+  PaymentError,
 };
