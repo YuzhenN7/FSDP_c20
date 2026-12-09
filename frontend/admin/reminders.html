@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment reminders · Aikido Shinjukai</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body data-role="admin" data-page="reminders">
+  <main class="container">
+    <div class="page-head">
+      <h1>Payment reminders</h1>
+      <p class="muted">Students are emailed automatically every morning about fees that are due soon or overdue.</p>
+    </div>
+
+    <section class="card">
+      <h2>How reminders work</h2>
+      <div class="kv"><span><span class="badge upcoming">due soon</span></span><span>Due in the next 7 days. Sent once.</span></div>
+      <div class="kv"><span><span class="badge unpaid">overdue</span></span><span>The first day after the due date. Sent once.</span></div>
+      <div class="kv"><span><span class="badge failed">still overdue</span></span><span>Still unpaid. Repeats every 7 days until paid.</span></div>
+      <p class="hint" style="margin-top:10px">Paid and void fees, and suspended or inactive students, are never reminded.
+        A fee never gets more than one reminder a day, even if reminders are run again.</p>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <h2 style="margin:0">Due for a reminder today</h2>
+          <p class="muted" id="preview-summary" style="margin:4px 0 0"></p>
+        </div>
+        <button class="btn" id="run" type="button">Send reminders now</button>
+      </div>
+      <div id="run-msg" style="margin-top:12px"></div>
+      <div id="preview" class="scroll" style="margin-top:8px">Loading...</div>
+    </section>
+
+    <section class="card">
+      <h2>Recently sent</h2>
+      <p class="muted">The emails themselves are on <a href="/admin/email-log.html">Reports &rsaquo; Email log</a>.</p>
+      <div id="recent" class="scroll">Loading...</div>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/reminders.js"></script>
+</body>
+</html>

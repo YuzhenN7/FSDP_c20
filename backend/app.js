@@ -31,6 +31,7 @@ app.use('/api/payments', require('./routes/paymentRoutes'));
 app.use('/api/attendance', require('./routes/attendanceRoutes'));
 app.use('/api/reports', require('./routes/reportRoutes'));
 app.use('/api/emails', require('./routes/emailRoutes'));           // admin: email log (every email the system sends)
+app.use('/api/reminders', require('./routes/reminderRoutes'));     // SCRUM-31: payment reminders
 
 // Student portal (student login required)
 app.use('/api/student', require('./routes/studentPortalRoutes'));
