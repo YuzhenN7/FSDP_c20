@@ -154,6 +154,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--pill); bord
 .badge.approved, .badge.open, .badge.active, .badge.eligible { background: var(--green-bg); color: var(--green); }
 .badge.rejected, .badge.lapsed { background: #fde4e1; color: var(--red); }
 .badge.closed { background: #ececec; color: #555; }
+.badge.sent { background: var(--green-bg); color: var(--green); }
+.badge.simulated { background: #e6edf6; color: var(--navy); }
+.badge.failed { background: #fde4e1; color: var(--red); }
 
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
 .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }

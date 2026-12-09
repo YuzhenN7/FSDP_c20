@@ -1,4 +1,5 @@
 const model = require('../models/gradingSessionModel');
+const { sendGradingApplicationEmail } = require('../services/emailService');
 
 const TYPES = ['mass_adult', 'mass_children', 'private'];
 const MIN_MONTHS_BETWEEN_GRADINGS = 3;
@@ -164,9 +165,9 @@ const reviewApplication = handle(async (req, res) => {
   const result = await model.reviewApplication(id, action, remark);
   if (result.error) throw httpError(result.status, result.error);
 
-  // Email student 
-  console.log('[EMAIL] To: ' + result.email.to + ' | Hi ' + result.email.name +
-    ', your grading application was ' + action + '.' + (remark ? ' Remark: ' + remark : ''));
+  // Email the student (a failed email is logged on the Email log page; the review still stands)
+  await sendGradingApplicationEmail(result.email.to, result.email.name, action, remark,
+    { studentId: result.email.studentId, applicationId: id });
   res.json(result.application);
 });
 

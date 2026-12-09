@@ -20,7 +20,10 @@ const ADMIN_NAV = [
     { page: 'fee-setup', label: 'Fee setup', href: '/admin/fee-setup.html' },  // added by Yu Wen
     { page: 'payments', label: 'Payments', href: '/admin/payments.html' },
   ] },
-  { page: 'reports', label: 'Reports', href: '/admin/reports.html' },
+  { label: 'Reports', children: [
+    { page: 'reports', label: 'Reports', href: '/admin/reports.html' },
+    { page: 'email-log', label: 'Email log', href: '/admin/email-log.html' },
+  ] },
 ];
 
 const STUDENT_NAV = [
@@ -29,6 +32,7 @@ const STUDENT_NAV = [
   { page: 'grading', label: 'Grading', href: '/student/grading.html' },
   { page: 'fees', label: 'Fees', href: '/student/fees.html' },
   { page: 'payment-history', label: 'Payment history', href: '/student/payment-history.html' },
+  { page: 'messages', label: 'Messages', href: '/student/messages.html' },
 ];
 
 
