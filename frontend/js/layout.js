@@ -36,6 +36,10 @@ const STUDENT_NAV = [
   { page: 'messages', label: 'Messages', href: '/student/messages.html' },
 ];
 
+// SCRUM-16: what a logged-in instructor sees
+const INSTRUCTOR_NAV = [
+  { page: 'availability', label: 'My availability', href: '/instructor/availability.html' },
+];
 
 (function buildLayout() {
   const requiredRole = document.body.dataset.role;
@@ -51,7 +55,7 @@ const STUDENT_NAV = [
     return;
   }
 
-  const nav = requiredRole === 'admin' ? ADMIN_NAV : STUDENT_NAV;
+  const nav = { admin: ADMIN_NAV, instructor: INSTRUCTOR_NAV }[requiredRole] || STUDENT_NAV;
   const current = document.body.dataset.page;
   const linkHtml = (n) => `<a href="${n.href}" class="${n.page === current ? 'active' : ''}">${esc(n.label)}</a>`;
 

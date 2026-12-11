@@ -76,7 +76,7 @@ async function login(req, res) {
   if (
     !email ||
     !password ||
-    (requestedRole && !['admin', 'student'].includes(requestedRole))
+    (requestedRole && !['admin', 'student', 'instructor'].includes(requestedRole))
   ) {
     return res.status(400).json({
       error: 'Enter valid login details.'

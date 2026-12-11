@@ -238,6 +238,9 @@ async function loadCsvData(dirName = 'sample-data') {
     );
   }
 
+  // SCRUM-16: starting availability (from the classes just loaded) and the demo instructor login
+  await require('../models/instructorModel').seedStarterData();
+
   return {
     centres: centres.size, students: students.size, fees: fees.size, belts: belts.size,
   };
