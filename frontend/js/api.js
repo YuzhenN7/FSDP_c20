@@ -32,7 +32,9 @@ const api = {
   },
 
   homePageFor(role) {
-    return role === 'admin' ? '/admin/dashboard.html' : '/student/home.html';
+    if (role === 'admin') return '/admin/dashboard.html';
+    if (role === 'instructor') return '/instructor/availability.html';   // SCRUM-16
+    return '/student/home.html';
   },
 
   async request(method, path, body) {
@@ -61,7 +63,10 @@ const api = {
     }
 
     if (!res.ok) {
-      throw new Error((data && data.error) || 'Something went wrong.');
+      const err = new Error((data && data.error) || 'Something went wrong.');
+      err.status = res.status;   // e.g. 409
+      err.data = data;           // the full answer, e.g. { conflicts, needs_confirm } (SCRUM-16)
+      throw err;
     }
     return data;
   },

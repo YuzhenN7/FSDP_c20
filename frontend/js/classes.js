@@ -1,13 +1,14 @@
 // Admin: class timetable, assigned schedules, instructor availability and training venues.
 // Used by frontend/admin/classes.html. Needs api.js, ui.js and layout.js loaded first.
 //
-// READS come from the API:  /centres, /classes, /classes/venues, /classes/instructors
+// READS come from the API:  /centres, /classes, /classes/venues, /instructors (with availability, SCRUM-16)
 // SAVED to the database:    creating, assigning and deleting classes (SCRUM-18)
 //                           POST /classes, PUT /classes/:id/assign  - the server refuses a double-booking and names the clash
 //                           DELETE /classes/:id
 //                           POST /classes/venues, PUT /classes/venues/:id  - add / rename a training venue
-// Still kept on this page only (the backend has no routes for them yet): class category, instructor availability.
-// Each of those is marked with "TODO (backend)".
+//                           PUT /instructors/:id/availability  - weekly availability, warns about conflicts (SCRUM-16)
+//                           POST /instructors/:id/login         - give an instructor a login (SCRUM-16)
+// Still kept on this page only (the backend has no route for it yet): class category ("TODO (backend)").
 
 (function () {
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -24,7 +25,7 @@
   let centres = [];       // [{ id, name, address }]
   let classes = [];       // [{ id, name, centre_id, centre, venue_id, venue, instructor_id, instructor, day_of_week, start_time, end_time }]  + category (page only)
   let venues = [];        // [{ id, name, centre_id, centre }]
-  let instructors = [];   // [{ id, name, email, centre_id, centre }]  + availability (page only)
+  let instructors = [];   // [{ id, name, email, centre_id, centre, has_login, login_email, slots, classes, conflicts }]
 
   // ---------- What the page is showing ----------
   let centre = null;           // the centre chosen in the dropdown
@@ -34,6 +35,7 @@
   let draftIndex = -1;         // its position in `classes` (-1 = a new class)
   let chosenInstructor = '';   // instructor picked on the "Assigned schedules" tab
   let resource = null;         // { kind: 'venue' | 'availability', item }  for the edit form
+  let notice = '';             // a one-off message shown above the tab (e.g. "Availability saved")
 
   // ---------- Helpers ----------
   const classesHere = () => classes.filter((c) => c.centre === centre.name);
@@ -126,14 +128,28 @@
   }
 
   // ---------- Tab 3: instructor availability ----------
+  // SCRUM-16: saved in the database. A conflict = a class the instructor teaches outside their times.
   function availabilityView() {
-    const rows = instructorsHere().map((i) => `
+    const here = instructorsHere();
+    const withConflicts = here.filter((i) => i.conflicts.length).length;
+    const rows = here.map((i) => `
       <div class="list-row">
-        <strong>${esc(i.name)}</strong>
-        <span>${i.availability ? esc(i.availability) : '<span class="muted">Not set</span>'}</span>
+        <div>
+          <strong>${esc(i.name)}</strong>
+          <div class="muted" style="font-size:12px">${i.has_login ? 'Login: ' + esc(i.login_email) : 'No login yet'}</div>
+        </div>
+        <span>
+          ${i.slots.length ? esc(AvailabilityEditor.summary(i.slots)) : '<span class="muted">Not set</span>'}
+          ${i.conflicts.length ? `<div><span class="badge failed">Conflicts with ${i.conflicts.length} class${i.conflicts.length === 1 ? '' : 'es'}</span></div>` : ''}
+        </span>
         <button class="btn outline small" type="button" data-action="edit-availability" data-index="${instructors.indexOf(i)}">Edit</button>
       </div>`).join('');
-    return head('Instructor availability') + (rows || '<p class="muted">No instructors at this centre yet.</p>');
+    const warning = withConflicts
+      ? `<div class="notice warn">${withConflicts} instructor${withConflicts === 1 ? ' is' : 's are'} scheduled for classes outside their available times. Open them to see which classes.</div>`
+      : '';
+    return head('Instructor availability') +
+      '<p class="muted">The days and times each instructor can teach. Only available instructors can be assigned to a class.</p>' +
+      warning + (rows || '<p class="muted">No instructors at this centre yet.</p>');
   }
 
   // ---------- Tab 4: training venues ----------
@@ -177,12 +193,23 @@
 
   // ---------- Form: assign instructor and venue (step 2, or after clicking a class) ----------
   function assignView() {
+    // SCRUM-16: only instructors available for this class's whole day and time are offered.
     // Instructors based at this centre first, then everyone else (an instructor can teach at another centre)
-    const local = instructors.filter((i) => i.centre_id === centre.id);
-    const others = instructors.filter((i) => i.centre_id !== centre.id);
+    const free = (i) => AvailabilityEditor.covers(i.slots, draft.day_of_week, draft.start_time, draft.end_time);
+    const available = instructors.filter(free);
+    const hidden = instructors.length - available.length;
+    const local = available.filter((i) => i.centre_id === centre.id);
+    const others = available.filter((i) => i.centre_id !== centre.id);
+    // the instructor already on this class stays in the list (marked) even if no longer available
+    const current = instructors.find((i) => i.id === draft.instructor_id && !free(i));
     const instructorOptions = '<option value="">Not assigned</option>' +
-      (local.length ? `<optgroup label="Based at ${esc(centre.name)}">${idOptions(local, draft.instructor_id)}</optgroup>` : '') +
-      (others.length ? `<optgroup label="Other centres">${idOptions(others, draft.instructor_id, (i) => `${i.name} (${i.centre || 'no centre'})`)}</optgroup>` : '');
+      (current ? `<option value="${esc(current.id)}" selected>${esc(current.name)} (current - not available at this time)</option>` : '') +
+      (local.length ? `<optgroup label="Available · based at ${esc(centre.name)}">${idOptions(local, draft.instructor_id)}</optgroup>` : '') +
+      (others.length ? `<optgroup label="Available · other centres">${idOptions(others, draft.instructor_id, (i) => `${i.name} (${i.centre || 'no centre'})`)}</optgroup>` : '');
+    const slotText = `${draft.day_of_week} ${formatTime(draft.start_time)} - ${formatTime(draft.end_time)}`;
+    const availabilityNote = available.length
+      ? (hidden ? `<p class="muted">${hidden} instructor${hidden === 1 ? ' is' : 's are'} hidden because they are not available on ${esc(slotText)}.</p>` : '')
+      : `<p class="muted">No instructor is available on ${esc(slotText)}. Update their times on the Instructor availability tab.</p>`;
     const venueOptions = '<option value="">Not assigned</option>' + idOptions(venuesHere(), draft.venue_id);
 
     return head('Assign instructor and venue') + `
@@ -193,6 +220,7 @@
       <form class="form-narrow" id="assign-form">
         <label for="a-instructor">Instructor</label>
         <select id="a-instructor">${instructorOptions}</select>
+        ${availabilityNote}
 
         <label for="a-venue">Training venue</label>
         <select id="a-venue">${venueOptions}</select>
@@ -208,7 +236,45 @@
   }
 
   // ---------- Form: add / rename a venue, or edit an instructor's availability ----------
+  // SCRUM-16: edit one instructor's weekly availability, and give them a login
+  function availabilityEditView() {
+    const i = resource.item;
+    const conflictList = i.conflicts.length
+      ? `<div class="notice warn">Currently outside ${esc(i.name)}'s times: ${i.conflicts.map((c) =>
+        `${esc(c.name)} (${esc(c.centre)}, ${esc(c.day_of_week)} ${esc(c.start_time)}-${esc(c.end_time)})`).join('; ')}.
+        Add a time that covers them, or reassign the classes.</div>`
+      : '';
+    const login = i.has_login
+      ? `<p>Login: <b>${esc(i.login_email)}</b>. ${esc(i.name)} can log in on the Instructor tab and edit their own availability.</p>`
+      : `<p class="muted">${esc(i.name)} has no login yet. Create one so they can update their own availability.</p>
+         <form class="form-narrow" id="login-form">
+           <label for="l-email">Email</label>
+           <input id="l-email" type="email" required value="${esc(i.email || '')}" placeholder="name@example.com">
+           <label for="l-password">Temporary password (at least 8 characters)</label>
+           <input id="l-password" type="text" required minlength="8" autocomplete="off">
+           <p class="error" id="login-error"></p>
+           <div class="form-actions"><button class="btn" type="submit">Create login</button></div>
+         </form>`;
+
+    return head('Availability · ' + i.name) + `
+      <p class="muted">${esc(i.centre || 'No centre')} · teaches ${i.classes.length} class${i.classes.length === 1 ? '' : 'es'}</p>
+      ${conflictList}
+      <form id="resource-form">
+        ${AvailabilityEditor.html(i.slots)}
+        <div id="avail-msg"></div>
+        <p class="error" id="form-error"></p>
+        <div class="form-actions" style="margin-top:12px">
+          <button class="btn" type="submit">Save availability</button>
+          <button class="btn outline" type="button" data-action="cancel">Back</button>
+        </div>
+      </form>
+      <hr style="margin:20px 0;border:none;border-top:1px solid var(--border)">
+      <h3 style="margin-top:0">Instructor login</h3>
+      ${login}`;
+  }
+
   function resourceView() {
+    if (resource.kind === 'availability') return availabilityEditView();
     const isVenue = resource.kind === 'venue';
     const title = isVenue
       ? (resource.item ? 'Edit training venue' : 'Add training venue')
@@ -238,7 +304,8 @@
       timetable: timetableView, assigned: assignedView, availability: availabilityView, venues: venuesView,
       create: createView, assign: assignView, resource: resourceView,
     };
-    $('panel').innerHTML = views[view]();
+    $('panel').innerHTML = (notice ? `<div class="notice ok">${esc(notice)}</div>` : '') + views[view]();
+    notice = '';
   }
 
   function showTab(name) {
@@ -260,6 +327,7 @@
     try {
       await api.del(`/classes/${draft.id}`);
       classes = classes.filter((c) => c.id !== draft.id);
+      instructors = await api.get('/instructors');   // SCRUM-16: their classes and conflicts change
       draft = null;
       showTab('timetable');
     } catch (err) {
@@ -369,6 +437,12 @@
       }
       view = 'timetable';
       tab = 'timetable';
+      instructors = await api.get('/instructors');   // SCRUM-16: classes and conflicts may have changed
+    }
+
+    if (formId === 'resource-form' && resource.kind === 'availability') {
+      saveAvailability(false);
+      return;
     }
 
     if (formId === 'resource-form') {
@@ -397,14 +471,63 @@
           return;
         }
         view = 'venues';
-      } else {
-        resource.item.availability = value;
-        // TODO (backend): save the instructor's availability
-        view = 'availability';
+      }
+    }
+
+    if (formId === 'login-form') {
+      const button = event.target.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        const saved = await api.post(`/instructors/${resource.item.id}/login`, {
+          email: $('l-email').value.trim(), password: $('l-password').value,
+        });
+        replaceInstructor(saved);
+        notice = `Login created for ${saved.name}: ${saved.login_email}. Give them the temporary password.`;
+      } catch (err) {
+        $('login-error').textContent = err.message;
+        button.disabled = false;
+        return;
       }
     }
 
     render();
+  });
+
+  // SCRUM-16: put a freshly saved instructor back into the list (and the open form)
+  function replaceInstructor(saved) {
+    const index = instructors.findIndex((x) => x.id === saved.id);
+    if (index >= 0) instructors[index] = saved;
+    if (resource && resource.item && resource.item.id === saved.id) resource.item = saved;
+  }
+
+  // SCRUM-16: save availability. A change that leaves a class uncovered first shows a warning.
+  async function saveAvailability(confirm) {
+    const form = $('resource-form');
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    $('form-error').textContent = '';
+    try {
+      const saved = await api.put(`/instructors/${resource.item.id}/availability`, {
+        slots: AvailabilityEditor.read(form), confirm,
+      });
+      replaceInstructor(saved);
+      notice = `Availability saved for ${saved.name}.` +
+        (saved.conflicts.length ? ` ${saved.conflicts.length} class(es) are now outside their times; reassign them on the Timetable.` : '');
+      view = 'availability';
+      render();
+    } catch (err) {
+      if (err.data && err.data.needs_confirm) $('avail-msg').innerHTML = AvailabilityEditor.conflictBox(err.data.conflicts);
+      else $('form-error').textContent = err.message;
+      button.disabled = false;
+    }
+  }
+
+  AvailabilityEditor.attach($('panel'));
+  $('panel').addEventListener('click', (event) => {
+    const b = event.target.closest('[data-avail="confirm"], [data-avail="dismiss"]');
+    if (!b) return;
+    if (b.dataset.avail === 'confirm') saveAvailability(true);
+    else $('avail-msg').innerHTML = '';
   });
 
   // ---------- Centre dropdown ----------
@@ -423,7 +546,7 @@
         api.get('/centres'),
         api.get('/classes'),
         api.get('/classes/venues'),
-        api.get('/classes/instructors'),
+        api.get('/instructors'),   // SCRUM-16: with availability, classes and conflicts
       ]);
       if (centres.length === 0) {
         $('panel').innerHTML = '<div class="empty">No centres yet. Add a centre first.</div>';

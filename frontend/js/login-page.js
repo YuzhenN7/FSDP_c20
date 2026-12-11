@@ -25,11 +25,11 @@
     instructor: {
       button: 'Log in as instructor',
       hint: 'Instructor accounts are created by headquarters.',
-      description: 'See your classes and record attendance.',
+      description: 'Keep your teaching times up to date and see your classes.',
       benefits: [
-        'View your weekly classes',
-        'Record attendance',
-        'See your students',
+        'Set the days and times you can teach',
+        'See your weekly classes',
+        'Get warned if a change clashes with a class',
       ],
     },
   };

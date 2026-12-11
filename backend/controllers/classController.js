@@ -1,5 +1,6 @@
 // CLASSES and SCHEDULING (also venues and instructors) - CONTROLLER: reads the request, calls the model, sends the answer.
 const classModel = require('../models/classModel');
+const instructorModel = require('../models/instructorModel');   // SCRUM-16: availability
 
 async function listClasses(req, res) {
   res.json(await classModel.listClasses());
@@ -48,6 +49,14 @@ async function assignClass(req, res) {
     return res.status(400).json({ error: `${venue.name} is not a venue at ${cls.centre}.` });
   }
 
+  // SCRUM-16: a newly chosen instructor must be available for the whole class
+  if (instructor && instructorId !== cls.instructor_id
+      && !(await instructorModel.isAvailable(instructorId, cls.day_of_week, cls.start_time, cls.end_time))) {
+    return res.status(409).json({
+      error: `${instructor.name} is not available on ${when(cls)}. Update their availability on the Instructor availability tab first.`,
+    });
+  }
+
   // Clash check: is this instructor or venue already booked at an overlapping time?
   const clashes = await classModel.findClashes(id, instructorId, venueId);
   if (clashes.length > 0) {
@@ -92,6 +101,13 @@ async function createClass(req, res) {
   if (venueId && !venue) return res.status(400).json({ error: 'That venue does not exist.' });
   if (venue && venue.centre_id !== centreId) {
     return res.status(400).json({ error: `${venue.name} is not a venue at this centre.` });
+  }
+
+  // SCRUM-16: the instructor must be available for the whole class
+  if (instructor && !(await instructorModel.isAvailable(instructorId, day, start, end))) {
+    return res.status(409).json({
+      error: `${instructor.name} is not available on ${day} ${start.slice(0, 5)} - ${end.slice(0, 5)}. Update their availability on the Instructor availability tab first.`,
+    });
   }
 
   const clashes = await classModel.findSlotClashes(day, start, end, instructorId, venueId);

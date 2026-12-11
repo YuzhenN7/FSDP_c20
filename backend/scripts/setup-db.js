@@ -27,6 +27,7 @@ async function main() {
   console.log('\nDevelopment logins:');
   console.log(`  Admin:   ${loader.ADMIN.email}  /  ${loader.ADMIN.password}`);
   console.log(`  Student: student@shinjukai.test  /  ${loader.STUDENT_PASSWORD}`);
+  console.log('  Instructor: instructor@shinjukai.test  /  Instructor123!');
 }
 
 main()

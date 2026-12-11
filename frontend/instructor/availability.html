@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My availability · Aikido Shinjukai</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body data-role="instructor" data-page="availability">
+  <main class="container">
+    <div class="page-head">
+      <h1>My availability</h1>
+      <p class="muted" id="who">Loading...</p>
+    </div>
+
+    <section class="card">
+      <h2>When can you teach?</h2>
+      <p class="muted">Add every weekly time window when you are free to teach. Headquarters only schedules you inside these times.</p>
+      <form id="avail-form">
+        <div id="editor"></div>
+        <div id="avail-msg"></div>
+        <div class="form-actions" style="margin-top:12px">
+          <button class="btn" type="submit" id="save">Save availability</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>My classes</h2>
+      <div id="classes" class="scroll">Loading...</div>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/availability-editor.js"></script>
+  <script src="/js/instructor-availability.js"></script>
+</body>
+</html>
