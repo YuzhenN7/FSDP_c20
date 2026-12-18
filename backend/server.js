@@ -36,6 +36,7 @@ async function start() {
     console.log(
       `Aikido Shinjukai running at http://localhost:${port}`
     );
+    require('./services/scheduler').startScheduler();   // SCRUM-31: daily payment reminders (if turned on)
   });
 }
 

@@ -7,19 +7,22 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "db:setup": "node scripts/setup-db.js",
-    "db:reload": "node scripts/reload-data.js"
+    "db:reload": "node scripts/reload-data.js",
+    "test:portal": "node scripts/test-student-portal.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.15",
+    "@neondatabase/serverless": "^1.2.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.6",
     "csv-parse": "^7.0.3",
     "dotenv": "^16.6.1",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^10.6.0",
     "pg": "^8.23.1"
   },
   "main": "app.js",

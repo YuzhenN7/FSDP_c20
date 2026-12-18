@@ -1,5 +1,6 @@
 // STUDENT PORTAL - CONTROLLER: everything here is about the logged-in student only.
 const studentPortalModel = require('../models/studentPortalModel');
+const emailLogModel = require('../models/emailLogModel');
 // const { sendReceiptEmail } = require('../services/emailService');   // use this in payFee once it is built
 
 // Runs before every student route: finds this user's student record and puts it on req.student
@@ -35,17 +36,6 @@ async function getPayment(req, res) {
   res.json(payment);
 }
 
-// TODO (online payments): POST /api/student/fees/:id/pay
-//   Call studentPortalModel.payFee(...), then sendReceiptEmail(...), then return the new payment
-//   so the page can open payment-success.html?id=<payment id>
-
-// POST /api/student/fees/:id/pay -> starts a payment and returns the gateway page address
-/*async function payFee(req, res) {
-  const r = await studentPortalModel.createAttempt(req.student.id, req.params.id);
-  if (r.error) return res.status(r.code).json({ error: r.error });
-  res.status(201).json({ session_id: r.sessionId, checkout_url: `/student/checkout.html?session=${r.sessionId}` });
-}*/
-
 // POST /api/student/fees/:id/pay -> starts a payment and returns the gateway page address
 async function payFee(req, res) {
   const r = await studentPortalModel.createAttempt(req.student.id, req.params.id);
@@ -72,12 +62,28 @@ async function settleCheckout(req, res) {
   );
   res.json({ status: r.attempt.status, payment_id: r.paymentId, failure_reason: r.attempt.failure_reason });
 }
-module.exports = { 
-  loadStudent, 
-  getBelt, listFees, 
-  listPayments, 
-  getPayment, 
-  payFee, 
-  getCheckout, 
-  settleCheckout 
+
+// GET /api/student/messages  -> emails the system sent this student (newest first)
+async function listMessages(req, res) {
+  res.json(await emailLogModel.listForStudent(req.student.id));
+}
+
+// GET /api/student/messages/:id  -> one message with its content (only this student's own)
+async function getMessage(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid id.' });
+  const message = await emailLogModel.getForStudent(req.student.id, id);
+  if (!message) return res.status(404).json({ error: 'Message not found.' });
+  res.json(message);
+}
+
+module.exports = {
+  loadStudent,
+  listMessages, getMessage,
+  getBelt, listFees,
+  listPayments,
+  getPayment,
+  payFee,
+  getCheckout,
+  settleCheckout,
 };

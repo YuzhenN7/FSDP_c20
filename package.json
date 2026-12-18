@@ -3,8 +3,12 @@
   "version": "1.0.0",
   "description": "Starter project for the team. Login, register, navigation and a page + API route for every feature are already in place. Each person fills in their own features.",
   "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:setup": "node scripts/setup-db.js",
+    "db:reload": "node scripts/reload-data.js",
+    "test:portal": "node scripts/test-student-portal.js"
   },
   "repository": {
     "type": "git",
@@ -16,4 +20,6 @@
     "url": "https://github.com/YuzhenN7/FSDP_c20/issues"
   },
   "homepage": "https://github.com/YuzhenN7/FSDP_c20#readme"
+
+  
 }

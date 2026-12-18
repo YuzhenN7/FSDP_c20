@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Email log · Aikido Shinjukai</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body data-role="admin" data-page="email-log">
+  <main class="container">
+    <div class="page-head">
+      <h1>Email log</h1>
+      <p class="muted">Every email the system has sent or tried to send, newest first.</p>
+    </div>
+
+    <div id="mode-notice"></div>
+
+    <section class="card">
+      <div class="form-grid">
+        <div>
+          <label for="f-kind" style="margin-top:0">Type</label>
+          <select id="f-kind">
+            <option value="">All types</option>
+            <option value="promotion">Promotion</option>
+            <option value="fee_reminder">Payment reminder</option>
+            <option value="grading_application">Grading application</option>
+            <option value="receipt">Receipt</option>
+            <option value="test">Test</option>
+          </select>
+        </div>
+        <div>
+          <label for="f-status" style="margin-top:0">Status</label>
+          <select id="f-status">
+            <option value="">All statuses</option>
+            <option value="sent">Sent</option>
+            <option value="simulated">Simulated (console mode)</option>
+            <option value="failed">Failed</option>
+          </select>
+        </div>
+        <div>
+          <label for="f-search" style="margin-top:0">Search</label>
+          <input id="f-search" type="search" placeholder="Student, email or subject">
+        </div>
+      </div>
+      <p class="muted" id="count" style="margin:12px 0 0"></p>
+      <div id="list" class="scroll" style="margin-top:8px">Loading...</div>
+    </section>
+
+    <section class="card" id="preview-card" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <h2 style="margin:0">Preview</h2>
+        <button class="btn small outline" id="preview-close" type="button">Close</button>
+      </div>
+      <div id="preview-meta" style="margin:12px 0"></div>
+      <!-- sandbox with no permissions: the email HTML is shown but cannot run scripts -->
+      <iframe id="preview-frame" sandbox="" title="Email preview"
+        style="width:100%;height:460px;border:1px solid var(--border);border-radius:8px;background:#fff"></iframe>
+    </section>
+
+    <section class="card">
+      <h2>Send a test email</h2>
+      <p class="muted">Checks the email settings work. Uses the same mode and redirect as every other email.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="test-to" type="email" placeholder="you@example.com" style="max-width:320px">
+        <button class="btn" id="test-send" type="button">Send test</button>
+      </div>
+      <p id="test-msg"></p>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/email-log.js"></script>
+</body>
+</html>

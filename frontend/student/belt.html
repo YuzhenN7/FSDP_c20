@@ -13,35 +13,33 @@
       <p class="muted">Your current belt and grading history.</p>
     </div>
 
-    <section class="card">
-      <div class="muted">Current belt</div>
-      <div id="current" style="font-size:26px;font-weight:700;color:var(--navy)">...</div>
-    </section>
+    <div class="grid">
+      <section class="card stat" style="margin-bottom:0">
+        <div class="label">Current belt</div>
+        <div class="num" id="current">...</div>
+        <div class="muted" id="current-detail" style="font-size:13px;margin-top:4px"></div>
+      </section>
+      <section class="card stat" style="margin-bottom:0">
+        <div class="label">Next grading</div>
+        <div class="num" id="next" style="font-size:22px">...</div>
+        <div class="muted" id="next-detail" style="font-size:13px;margin-top:4px"></div>
+      </section>
+      <section class="card stat" style="margin-bottom:0">
+        <div class="label">Gradings taken</div>
+        <div class="num" id="taken">...</div>
+        <div class="muted" id="taken-detail" style="font-size:13px;margin-top:4px"></div>
+      </section>
+    </div>
 
-    <section class="card">
+    <section class="card" style="margin-top:16px">
       <h2>Grading history</h2>
-      <div id="history">Loading...</div>
+      <div id="history" class="scroll">Loading...</div>
     </section>
   </main>
 
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/layout.js"></script>
-  <script>
-    (async () => {
-      try {
-        const data = await api.get('/student/belt');
-        document.getElementById('current').textContent = (data.current && data.current.name) || 'Not set';
-        renderTable('#history', [
-          { label: 'Date', render: (g) => esc(formatDate(g.graded_on)) },
-          { label: 'Graded for', key: 'belt' },
-          { label: 'Result', render: (g) => statusBadge(g.result) },
-          { label: 'Notes', key: 'notes' },
-        ], data.history);
-      } catch (err) {
-        showError('#history', err);
-      }
-    })();
-  </script>
+  <script src="/js/student-belt.js"></script>
 </body>
 </html>
