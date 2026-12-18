@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Email templates · Aikido Shinjukai</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/email-compose.css">
+</head>
+<body data-role="admin" data-page="email-log">
+  <main class="container email-compose-page">
+    <div class="page-head">
+      <a href="/admin/email-log.html" class="email-compose-back">← Back to Email log</a>
+      <h1>Send a notification</h1>
+      <p class="muted">A shared email template service. Preview the message before sending to a recipient.</p>
+    </div>
+    <div id="email-mode-banner" role="status"></div>
+    <form id="compose-form" class="card" novalidate>
+      <h2>Message details</h2>
+      <label for="template">Template</label>
+      <select id="template" name="template">
+        <option value="general_notice">General notice</option>
+        <option value="class_update">Class update</option>
+        <option value="membership_update">Membership update</option>
+      </select>
+      <label for="to">Recipient email</label>
+      <input id="to" name="to" type="email" autocomplete="off" placeholder="student@example.com" required maxlength="254">
+      <div id="dynamic-fields"></div>
+      <div class="email-compose-actions">
+        <button class="btn outline" type="button" id="preview-btn">Preview email</button>
+        <button class="btn" type="submit" id="send-btn">Send notification</button>
+      </div>
+      <div id="email-compose-message" role="status" aria-live="polite"></div>
+    </form>
+    <section class="card" id="preview-card" hidden>
+      <h2>Email preview</h2>
+      <p id="email-preview-subject" class="muted"></p>
+      <iframe id="email-preview-frame" sandbox="" title="Email preview"></iframe>
+    </section>
+    <p class="muted email-compose-note">For testing, use EMAIL_MODE=console. With SMTP or Brevo enabled, this action can send a real email. Do not enter personal information in sample data.</p>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/email-compose.js"></script>
+</body>
+</html>

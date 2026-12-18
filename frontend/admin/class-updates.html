@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class Changes · Aikido Shinjukai</title>
+<link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/student-timetable.css"></head>
+<body data-role="admin" data-page="class-updates"><main class="container timetable-page">
+<header class="page-head"><h1>Class Changes</h1><p class="muted">Mark a weekly class as cancelled or rescheduled on a particular date. The change will appear on the student's timetable.</p></header>
+<div class="card"><h2>Record a Class Change</h2>
+<form id="class-change-form">
+<label for="class-id">Class</label><select id="class-id" name="class_id" required><option value="">Loading classes…</option></select>
+<label for="original-date">Original class date</label><input id="original-date" type="date" name="original_date" required>
+<label for="change-status">Change type</label><select id="change-status" name="status" required><option value="cancelled">Cancelled</option><option value="rescheduled">Rescheduled</option></select>
+<div id="reschedule-fields" hidden>
+<label for="new-date">New class date</label><input id="new-date" name="new_date" type="date">
+<label for="new-start">New start time (optional)</label><input id="new-start" name="new_start_time" type="time">
+<label for="new-end">New end time (optional)</label><input id="new-end" name="new_end_time" type="time">
+</div>
+<label for="reason">Reason (optional)</label><textarea id="reason" name="reason" rows="2" maxlength="500" placeholder="e.g. Venue unavailable"></textarea>
+<button class="btn" style="margin-top:16px" type="submit" id="save-change">Save class change</button>
+</form><div id="change-message" role="status" style="margin-top:12px"></div></div>
+<section class="card"><h2>Recent Changes</h2><div id="changes-list">Loading…</div></section>
+</main>
+<script src="/js/api.js"></script><script src="/js/ui.js"></script><script src="/js/layout.js"></script><script src="/js/class-updates.js"></script></body></html>

@@ -1,0 +1,31 @@
+/* SCRUM-20: inherits exact site palette from css/styles.css. */
+.timetable-page { max-width: 850px; }
+.timetable-dojo { background:#e8eef8; border-color:#d6e0f0; display:grid; gap:4px; }
+.timetable-eyebrow { font-weight:700; color:#536882; letter-spacing:.06em; font-size:11px; }
+.timetable-dojo strong { color:var(--navy); font-size:20px; }
+.timetable-filters label { margin:0 0 8px; }
+.timetable-week-nav { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:20px; }
+.timetable-week-nav .btn { flex:0 0 44px; min-height:44px; font-size:24px; padding:4px 8px; }
+.week-range { color:var(--navy); font-weight:700; text-align:center; }
+.timetable-today { display:block; border:0; background:transparent; margin:10px auto 0; color:var(--navy); font-weight:600; text-decoration:underline; cursor:pointer; padding:7px 12px; }
+.timetable-section-title { color:var(--navy); margin-top:24px; }
+.timetable-legend { display:flex; gap:8px; align-items:center; flex-wrap:wrap; color:var(--muted); font-size:12px; margin:0 0 14px; }
+.timetable-dot { width:9px;height:9px;border-radius:50%;display:inline-block; }
+.timetable-dot.scheduled {background:#1f6b45} .timetable-dot.cancelled {background:#b42318} .timetable-dot.rescheduled {background:#8a5a00}
+.timetable-list { display:grid; gap:12px; }
+.timetable-session { background:#fff; border:1px solid var(--border); border-left:4px solid var(--navy); border-radius:10px; padding:16px; display:grid; grid-template-columns:90px 1fr; gap:15px; }
+.timetable-session.cancelled { border-left-color:var(--red); } .timetable-session.rescheduled { border-left-color:var(--amber); }
+.timetable-date { color:var(--navy); font-weight:700; }
+.timetable-date span { display:block; color:var(--muted); font-weight:400; margin-top:3px; font-size:13px; }
+.timetable-title-row { display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin-bottom:6px; }
+.timetable-title-row strong { font-size:15px; }
+.timetable-badge { border-radius:999px; font-size:11px; padding:3px 8px; font-weight:700; background:#dfe6f3; color:#1f3a5f; }
+.timetable-badge.cancelled { background:#fde4e1; color:#b42318; }
+.timetable-badge.rescheduled { background:#fdf0d5; color:#8a5a00; }
+.timetable-details { display:grid; gap:5px; color:#4d5969; font-size:13px; }
+.timetable-note { margin-top:7px; padding:8px 10px; border-radius:7px; background:#fff5df; color:#755100; font-size:12px; }
+.timetable-session.cancelled .timetable-note { background:#fff0ee; color:#9b291f; }
+.timetable-empty { background:white; border:1px dashed var(--border); border-radius:12px; padding:30px 16px; text-align:center; color:var(--muted); }
+.timetable-help { font-size:12px; line-height:1.5; margin-top:22px; }
+[hidden] {display:none !important;}
+@media(max-width:480px) { .timetable-session {grid-template-columns:60px 1fr; gap:10px; padding:14px 12px;} .timetable-page h1 {font-size:24px} }

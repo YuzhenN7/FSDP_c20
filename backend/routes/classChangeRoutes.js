@@ -1,0 +1,10 @@
+'use strict';
+const router = require('express').Router();
+const {requireAuth,requireRole} = require('../middleware/auth');
+const c = require('../controllers/classChangeController');
+router.use(requireAuth,requireRole('admin'));
+router.get('/options',c.options);
+router.get('/',c.list);
+router.post('/',c.save);
+router.delete('/:id',c.remove);
+module.exports = router;
