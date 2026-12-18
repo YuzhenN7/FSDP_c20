@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Class Timetable · Aikido Shinjukai</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/student-timetable.css">
+</head>
+<body data-role="student" data-page="timetable">
+  <main class="container timetable-page">
+    <header class="page-head">
+      <h1>My Class Timetable</h1>
+      <p class="muted">View classes at your principal dojo and any schedule changes.</p>
+    </header>
+    <section class="timetable-dojo card" aria-label="Principal dojo">
+      <span class="timetable-eyebrow">PRINCIPAL DOJO</span>
+      <strong id="principal-dojo">Loading…</strong>
+    </section>
+    <section class="card timetable-filters">
+      <label for="class-type-filter">Class type</label>
+      <select id="class-type-filter"><option value="">All classes</option></select>
+      <div class="timetable-week-nav">
+        <button type="button" class="btn outline" id="previous-week" aria-label="Previous week">‹</button>
+        <div class="week-range" id="week-range" aria-live="polite">Loading week…</div>
+        <button type="button" class="btn outline" id="next-week" aria-label="Next week">›</button>
+      </div>
+      <button type="button" id="current-week" class="timetable-today">Back to this week</button>
+    </section>
+    <div id="timetable-error" role="alert" class="notice err" hidden></div>
+    <section aria-label="Class timetable">
+      <h2 class="timetable-section-title">Weekly Classes</h2>
+      <div class="timetable-legend"><span class="timetable-dot scheduled"></span> Scheduled
+        <span class="timetable-dot cancelled"></span> Cancelled
+        <span class="timetable-dot rescheduled"></span> Rescheduled</div>
+      <div id="timetable-list" aria-live="polite" class="timetable-list">Loading classes…</div>
+    </section>
+    <p class="timetable-help muted">Class changes are supplied by the administrator. Contact your dojo if you need confirmation.</p>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/student-timetable.js"></script>
+</body>
+</html>
